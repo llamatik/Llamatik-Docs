@@ -32,6 +32,15 @@ Inference options (both commands): `--temperature`, `--max-tokens`, `--context`,
 
 > Traffic to a server is plain HTTP and is not encrypted. Only use servers you trust on a network you trust.
 
+## Using a Llamatik server
+
+A server is the same thing the Llamatik app and the IntelliJ plugin connect to: the app with [Share this device](../../guides/share-this-device/) turned on, or a [Llamatik Server](../../llamatik-server/). The CLI and ACP agent share their server client with the plugin, so discovery, pairing and resumable streaming behave the same way.
+
+- **The server chooses the model.** The agent uses whichever text model is loaded on the server (read from `GET /v1/models`) and renders prompts with that model's chat template. There is no way to pick or load a different model from the CLI.
+- **One backend per run.** You cannot switch between a local model and a server inside a session; restart with different flags.
+- **No automatic tuning.** [Tuning to your machine](../configuration/#tuning-to-your-machine) does not run with `--server`; the server decides. Your `inference` options (temperature, max tokens) still apply.
+- **Pairing.** If the server asks for approval, accept the request on its device. The token is kept in `~/.llamatik/cli.properties`.
+
 ## Run it
 
 ```bash

@@ -20,6 +20,7 @@ dependencies {
 - **`agent-backends`** holds the single local llama.cpp engine, the Llamatik server client with resumable streaming (stream id + `Last-Event-ID`), pairing and mDNS network discovery.
 - Both must stay free of `com.intellij` and of coroutines/ktor/serialization. They run inside IDE plugins whose classloaders ship older copies of those libraries, which otherwise causes `NoSuchMethodError` at runtime. For the same reason the server client uses the JDK `HttpClient` rather than `com.llamatik:network`.
 - Only the `acp` module depends on the ACP SDK.
+- **Gson** is a runtime dependency of `agent-backends`. An IDE plugin that already ships Gson should exclude it: `implementation("com.llamatik:agent-backends:<version>") { exclude(group = "com.google.code.gson", module = "gson") }`.
 
 ## Try an unreleased build
 
