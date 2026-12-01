@@ -40,6 +40,7 @@ Like Claude Code, the CLI reads JSON settings files. Later files win, and comman
     "temperature": 0.3,         // sampling temperature is capped to this while the agent works
     "charsPerToken": 2.5,       // lower = more cautious prompt sizing (source code is ~2.5-3)
     "maxResultChars": 16000,    // largest tool result sent to the model
+    "instructionChars": 2000,   // how much of LLAMATIK.md is put in the prompt (500 - 100000)
     "outputReserveShare": 0.25, // share of the context kept free for the reply
     "thinking": false           // let reasoning models think before each reply (slower)
   },
@@ -51,7 +52,7 @@ Like Claude Code, the CLI reads JSON settings files. Later files win, and comman
 }
 ```
 
-Other keys covered elsewhere: `hooks` ([checks](../terminal-agent/#checks-after-every-edit)), `sandbox` ([sandbox](../terminal-agent/#sandbox)), `planner` ([planner model](../terminal-agent/#planner-model)), `agent.repoMapChars` and `agent.autoCompactAt` ([project map](../terminal-agent/#project-map-and-auto-compact)).
+Other keys covered elsewhere: `hooks` ([checks](../terminal-agent/#checks-after-every-edit)), `sandbox` ([sandbox](../terminal-agent/#sandbox)), `planner` ([planner model](../terminal-agent/#planner-model)), `agent.repoMapChars` and `agent.autoCompactAt` ([project map](../terminal-agent/#project-map-and-auto-compact)), `agent.instructionChars` ([project notes size](../terminal-agent/#project-notes-size)).
 
 ## Tuning to your machine
 

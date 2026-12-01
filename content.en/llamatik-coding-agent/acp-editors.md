@@ -33,7 +33,7 @@ The model is loaded (or the server contacted) when the first session is created,
 - **Saved conversations**: each session is saved and listed (`session/list`), and `session/load` shows the history again and carries on where it stopped.
 - Commands in the editor's terminal when it provides one. Answering *Always allow* saves the command for the project (`.llamatik/permissions.txt`). With `--sandbox`, commands run instead in an OS sandbox (no network, writes only inside the project) and not in the editor's terminal.
 - `--planner-model` / `--planner-server`: a second, stronger model that answers while the session is in plan mode.
-- The project map, auto-compact, `LLAMATIK.md` (with `@file` imports), roles from `.llamatik/agents`, and files attached to the prompt (using the editor's unsaved text).
+- The project map, auto-compact, `LLAMATIK.md` (with `@file` imports; the ACP agent always uses the default 2000-character limit), roles from `.llamatik/agents`, and files attached to the prompt (using the editor's unsaved text).
 - `session/cancel` stops the current turn.
 
 ## Notes and limitations

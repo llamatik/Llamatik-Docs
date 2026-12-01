@@ -68,6 +68,12 @@ The system prompt carries a compact list of the source files and what each decla
 
 When the conversation fills more than `agent.autoCompactAt` (default `0.7`) of what history may use, it is summarized before the next task.
 
+## Project notes size
+
+Only the first `agent.instructionChars` characters of `LLAMATIK.md` (default `2000`, about 800 tokens) go into every request. The rest is cut, and the agent is told so with a `[… LLAMATIK.md cut at N characters]` line. Raise the value for a longer file, for example `"instructionChars": 6000`, keeping in mind that it takes room from small context windows on every request. `/config` shows the value in effect.
+
+`@file` imports are limited separately: up to 3 files, 1500 characters each.
+
 ## Piping and scripting
 
 ```bash

@@ -64,7 +64,7 @@ The agent works in the project folder (`-C`, default: the current directory). It
 
 ## Project rules
 
-Put project rules in `LLAMATIK.md` (or `AGENTS.md`) at the project root; they are added to the prompt. A line `@docs/style.md` in `LLAMATIK.md` is replaced by that file. Type `/init` in a session to have the agent write `LLAMATIK.md` for you.
+Put project rules in `LLAMATIK.md` (or `AGENTS.md`) at the project root; they are added to the prompt (only the first 2000 characters by default; raise `agent.instructionChars` for more, see [project notes size](../terminal-agent/#project-notes-size)). A line `@docs/style.md` in `LLAMATIK.md` is replaced by that file. Type `/init` in a session to have the agent write `LLAMATIK.md` for you.
 
 ## Exit codes
 
