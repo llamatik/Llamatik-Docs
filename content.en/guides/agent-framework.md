@@ -27,6 +27,8 @@ val agent = Agent {
 }
 ```
 
+By default the agent runs on the model loaded in `LlamaBridge`. To run it on another `InferenceBackend` (for example `RemoteInferenceBackend`, or a fake in tests), pass `backend(...)`. The prompt is then rendered with `template(...)`, so set the template that matches the backend's model.
+
 ## Streaming
 
 `agent.stream()` returns a `Flow<AgentStreamChunk>`:
@@ -44,6 +46,10 @@ agent.stream("Explain coroutines.").collect { chunk ->
 ```
 
 `agent.run(prompt)` collects the stream to a single `String` for non-streaming use cases.
+
+The stream delivers every chunk (it is long answers and the final `Done` are never dropped). If a backend returns without ever completing or reporting an error, the turn fails with `AgentStreamChunk.Failure` once the backend has been silent for 120 seconds. Change this with `streamIdleTimeoutMs(millis)` in the builder; `0` disables it.
+
+When the model calls a tool, the user message stays in the prompt for every following round and is stored in memory before the tool call and its result, so small models know when the task is done.
 
 ## Memory
 
