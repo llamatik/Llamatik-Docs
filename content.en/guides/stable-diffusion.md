@@ -131,6 +131,23 @@ On mobile devices:
 - avoid excessive step counts for the first iteration
 - reuse one initialized model for many generations
 
+## Save an image with AI-generated metadata
+
+`txt2img` returns raw RGBA. To save a PNG that is marked as AI-generated, encode it with `GeneratedContentExporter`:
+
+```kotlin
+val encoded = GeneratedContentExporter.encodePng(
+    rgba, width = 512, height = 512,
+    provenance = GeneratedContentProvenance(
+        contentType = GeneratedContentType.IMAGE,
+        engine = "stable-diffusion.cpp",
+    ),
+)
+saveToFile(encoded.bytes)
+```
+
+See [AI-generated content provenance]({{< relref "ai-generated-content-provenance" >}}) for what is embedded and its limits.
+
 ## Cleanup
 
 ```kotlin

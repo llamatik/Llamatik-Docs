@@ -66,20 +66,39 @@ Generate an image from a text prompt.
   "height": 512,
   "steps": 20,
   "cfgScale": 7.0,
-  "seed": 42
+  "seed": 42,
+  "format": "png"
 }
 ```
 
 All fields except `prompt` are optional.
 
-**Response:**
+`format` is `"png"` (default) or `"rgba"`. Any other value returns `400`.
+
+{{< hint warning >}}
+**Upgrading:** earlier versions returned raw RGBA by default. A client that decodes `imageBase64` as RGBA must now send `"format": "rgba"` or decode the PNG.
+{{< /hint >}}
+
+**Response (`format: "png"`, default):**
 ```json
-{ "imageBase64": "<base64-encoded RGBA bytes>" }
+{
+  "imageBase64": "<base64-encoded PNG file>",
+  "format": "png",
+  "mimeType": "image/png",
+  "provenanceApplied": true
+}
 ```
 
-Decode the string with `Base64.getDecoder().decode(imageBase64)` to get `width × height × 4` raw RGBA bytes.
+The PNG carries an XMP statement that it is AI-generated. See [AI-generated content provenance](../../../guides/ai-generated-content-provenance/). `provenanceApplied` is `false` if embedding failed; the PNG is still returned. The PNG is compressed with a built-in encoder that is smaller than uncompressed but not as small as zlib at its highest level.
 
-Returns `500` if the model returns an empty byte array.
+**Response (`format: "rgba"`):**
+```json
+{ "imageBase64": "<base64-encoded RGBA bytes>", "format": "rgba" }
+```
+
+Decode the string with `Base64.getDecoder().decode(imageBase64)` to get `width × height × 4` raw RGBA bytes. Raw output carries **no** AI-generated metadata: use it only when you mark the image yourself.
+
+Returns `500` if the model returns an empty byte array, or, with `format: "png"`, if its size does not match `width × height × 4`.
 
 ## Image-to-image
 
@@ -100,9 +119,12 @@ Transform an existing image guided by a text prompt.
   "steps": 20,
   "cfgScale": 7.0,
   "strength": 0.75,
-  "seed": 42
+  "seed": 42,
+  "format": "png"
 }
 ```
+
+`format` works as in [`txt2img`](#post-v1stablediffusiontxt2img).
 
 `strength` controls source preservation: `0.0` keeps the image almost unchanged, `1.0` ignores it entirely. Values around `0.6–0.8` work well for style transfers.
 
@@ -175,7 +197,7 @@ val frames = (0 until frameCount).map { i ->
 }
 ```
 
-See the [Video generation guide](../../../guides/video-generation/) for saving frames to the device gallery.
+See the [Video generation guide](../../../guides/video-generation/) for saving frames to the device gallery. Video responses are raw frames without provenance metadata; add it when you encode and save the clip.
 
 ## Release
 

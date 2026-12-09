@@ -101,21 +101,29 @@ If `raw` is empty, generation failed.
 
 ## Save to device gallery
 
-`VideoSaver` (from the `shared` module) encodes and saves the frames as an H.264 video to the device gallery.
+`VideoSaver` (from the `shared` module) encodes and saves the frames as an H.264 video to the device gallery (Android, iOS) or to `~/Movies/Llamatik` (Desktop). On Web the clip is recorded in the browser and downloaded.
 
 ```kotlin
 import com.llamatik.app.platform.VideoSaver
+import com.llamatik.core.provenance.GeneratedContentProvenance
+import com.llamatik.core.provenance.GeneratedContentType
 
 val saved = VideoSaver.saveVideo(
     frames = frames,
     width  = 512,
     height = 512,
     fps    = 8,
+    provenance = GeneratedContentProvenance(
+        contentType = GeneratedContentType.VIDEO,
+        engine = "stable-diffusion.cpp",
+    ),
 )
-if (saved) println("Video saved to gallery")
+if (saved) println("Video saved")
 ```
 
 `saveVideo` is a `suspend` function — call it from a coroutine.
+
+`provenance` is optional. When you pass it, the saved MP4 carries an XMP statement that the clip is AI-generated. See [AI-generated content provenance]({{< relref "ai-generated-content-provenance" >}}).
 
 ## Upscale a generated clip
 
@@ -142,11 +150,11 @@ Parse `upscaled` exactly as shown above. See [`VideoUpscalerBridge`]({{< relref 
 
 ## Platform notes
 
-| Platform | Video generation | Gallery save |
-|---|---|---|
-| Android | Supported | MediaCodec H.264 + MediaStore |
-| iOS | Supported | AVAssetWriter H.264 + PHPhotoLibrary |
-| JVM / Desktop | Stub — returns `false` | Not available |
-| WASM | Stub — returns `false` | Not available |
+| Platform | Video generation | Save | Provenance |
+|---|---|---|---|
+| Android | Supported | MediaCodec H.264 + MediaStore | Yes |
+| iOS | Supported | AVAssetWriter H.264 + PHPhotoLibrary | Yes |
+| JVM / Desktop | Supported | H.264 via JCodec, saved to `~/Movies/Llamatik` | Yes |
+| Web (WASM) | Supported | Recorded with `MediaRecorder` and downloaded: MP4 in Chrome and Safari, WebM in Firefox | Yes: XMP in MP4, a Matroska tag in WebM |
 
 **iOS**: add `NSPhotoLibraryAddUsageDescription` to your `Info.plist` before calling `VideoSaver.saveVideo`, otherwise the save call will fail silently.
