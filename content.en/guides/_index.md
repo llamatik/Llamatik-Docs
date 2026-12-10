@@ -9,7 +9,14 @@ Practical guides for the most important Llamatik workflows.
 
 - [SDK Overview](sdk-overview/) — module structure, Chat, Models, RAG, Assistant facade
 - [Agent Framework](agent-framework/) — `Agent { }` DSL, memory, streaming, tools, workflows
-- [Agent Platform](agent-platform/) — `AgentRuntime`, permissions, profiles, audit, built-in tools
+- [Agent Platform](agent-platform/) — `AgentRuntime`, permissions, profiles, audit, built-in tools, the observe loop, desktop calendar
+- [Agent web search](agent-web-search/) — opt-in web search and page reading, DuckDuckGo, Brave, your own SearXNG, sources, consent
+
+## The Llamatik app
+
+- [Choosing and downloading models](choosing-and-downloading-models/) — the first download chosen for the device, agent ratings, split models, resumable downloads
+- [Open models from Hugging Face](hugging-face-links/) — `llamatik://open_from_hf` links, the import screen, platform support
+- [Share this device](share-this-device/) — use this device as a server for your other devices, with live speed
 
 ## Llamatik Server
 

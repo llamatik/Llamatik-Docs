@@ -41,6 +41,16 @@ If the request is not approved in time, the other device shows *The request was 
 
 > **Heads-up: traffic between devices is not encrypted.** Only approve devices you trust, on a network you trust. Generating for others also uses your battery and may heat the device.
 
+## Seeing how fast it generates
+
+The **Share this device** screen shows the generation speed next to the number of requests served:
+
+- `Speed: 18.4 tok/s` while it is generating for another device. It is smoothed, and it goes to 0 when idle.
+- The average of the last generation stays on screen after it ends.
+- `Speed: –` when there is no data yet.
+
+Timing starts at the first streamed chunk, so prompt processing does not count. One streamed chunk counts as one token, so the figure is approximate. The non-streaming `/generate` endpoint and the app's own local chats are not measured.
+
 ## Seeing who is connected
 
 While sharing is on, the app shows the host status in two places:
@@ -65,5 +75,7 @@ The embedded server is built from two modules in the Llamatik repository:
 
 - **`:server-lib`** (published as `com.llamatik:server`): the engine-agnostic Ktor inference API shared with the standalone Llamatik Server. Entry point: `installLlamatikServer(LlamatikServerConfig)`. It includes per-device approval (`PairingManager`, `/v1/pairing/...`).
 - **`:host`**: `EmbeddedServer` on Ktor CIO, plus the Android foreground service and the iOS/desktop host controllers.
+
+`ServerMetrics` exposes `tokensPerSecond` (live) and `lastTokensPerSecond` (average of the last generation). Every resumable stream is wrapped in `respondResumableStream`, which does the timing. `EmbeddedServer` exposes both flows, and the Wasm stub returns 0.
 
 The server shares the app's `LlamaBridge` singleton, so remote clients always use the models already loaded in the app.

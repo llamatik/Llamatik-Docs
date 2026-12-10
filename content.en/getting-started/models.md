@@ -16,6 +16,8 @@ Choose an instruction-tuned GGUF model when building chat, assistants, extractio
 Use a model specifically intended for embeddings when calling `initEmbedModel(...)` and `embed(...)`.
 Do not assume your generation model is a good embedding model.
 
+In the Llamatik app, the first model is chosen for the device and the model list shows which models suit the agent. See [Choosing and downloading models](../../guides/choosing-and-downloading-models/). A model on Hugging Face can also open straight in the app: see [Open models from Hugging Face](../../guides/hugging-face-links/).
+
 ## Quantization
 
 GGUF models are often distributed in multiple quantizations.
