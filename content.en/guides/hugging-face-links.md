@@ -5,13 +5,15 @@ weight: 19
 
 The Llamatik app handles `llamatik://open_from_hf` links. This is what **Use this model → Llamatik** on a Hugging Face model page sends. The link opens the app, which shows the model for review. You download it only when you confirm, and then you can run it locally.
 
-> **Status.** The link handling is implemented on Android, iOS, macOS, Windows and Linux. It has been run on **Android** and the **desktop** app. The iOS code has not been compiled or run, and Windows and Linux registration is covered by unit tests only. See [Platforms](#platforms).
+> **Status.** The link handling is implemented for Android, iOS, macOS, Windows and Linux. The `llamatik://` form has been run on **Android** and the **desktop** app. The **HTTPS form is not verified on a device yet**: it needs the signing fingerprints published on the website and a deployed site. The iOS code has not been built or run, and Windows and Linux registration is covered by unit tests only. See [Platforms](#platforms).
 
 ## Link format
 
 ```text
-llamatik://open_from_hf?model=<owner/repository>[&file=<path inside the repository>]
+https://www.llamatik.com/open_from_hf?model=<owner/repository>[&file=<path inside the repository>]
 ```
+
+This is the address Hugging Face sends. On **Android and iOS** the system opens the app for it once the domain is verified. Everywhere else, and when the app is not installed, it opens a web page that shows the model and offers **Open in Llamatik** and a download link. The same request also works through the app's own address, `llamatik://open_from_hf?model=...`, which the web page uses.
 
 | Parameter | Required | Meaning |
 |---|---|---|
@@ -19,9 +21,10 @@ llamatik://open_from_hf?model=<owner/repository>[&file=<path inside the reposito
 | `file` | no | A `.gguf` file in that repository. A path such as `Q4_K_M/model.gguf` is allowed. |
 
 ```text
+https://www.llamatik.com/open_from_hf?model=Qwen/Qwen2.5-0.5B-Instruct-GGUF
+https://www.llamatik.com/open_from_hf?model=Qwen/Qwen2.5-0.5B-Instruct-GGUF&file=qwen2.5-0.5b-instruct-q4_k_m.gguf
+https://www.llamatik.com/open_from_hf?model=unsloth%2FQwen3-4B-Instruct-2507-GGUF&file=Qwen3-4B-Instruct-2507-Q4_K_M.gguf
 llamatik://open_from_hf?model=Qwen/Qwen2.5-0.5B-Instruct-GGUF
-llamatik://open_from_hf?model=Qwen/Qwen2.5-0.5B-Instruct-GGUF&file=qwen2.5-0.5b-instruct-q4_k_m.gguf
-llamatik://open_from_hf?model=unsloth%2FQwen3-4B-Instruct-2507-GGUF&file=Qwen3-4B-Instruct-2507-Q4_K_M.gguf
 ```
 
 Parameters are URL-decoded.
@@ -30,7 +33,7 @@ Parameters are URL-decoded.
 
 A link comes from outside the app, so it is treated as untrusted. It is accepted only if all of this holds. Otherwise the app says the link is not valid and does nothing.
 
-- The scheme is `llamatik`, the route is `open_from_hf`, and the only parameters are `model` and `file`, each at most once.
+- The address is `https://www.llamatik.com/open_from_hf` (the exact host, no port or user name, the exact path; `llamatik.com` without `www` is not accepted) or `llamatik://open_from_hf`. The only parameters are `model` and `file`, each at most once.
 - `model` looks like a repository id: `owner/name` with letters, digits, `.`, `_` and `-`.
 - `file`, when present, is a relative path of safe characters that ends in `.gguf`. It has no `..`, no leading or doubled `/`, no `\` and no `:`.
 - The link is at most 2,048 characters and has no control characters.
@@ -64,14 +67,27 @@ Embedding models import as embedding models.
 
 | Platform | How the link arrives | Verified |
 |---|---|---|
-| Android | Intent filter on the main activity (`singleTask`), handled at start and when the app is already running | Works end to end on a device |
-| iOS | URL type in `Info.plist` and SwiftUI `onOpenURL` | Not compiled or run |
-| macOS | URL type in the packaged `.app` and the system's "open URI" event | The built bundle was checked, and the import screen has been run on desktop. A link opened from the system into the installed app is not confirmed yet. |
-| Windows | The link is a command-line argument and is passed to the running app. The installed app registers the scheme for the current user on first run. | Unit-tested with a fake `reg`. Not run on Windows. |
-| Linux | Same. The Arch package registers the scheme, and an installed app writes a `.desktop` handler and runs `xdg-mime` on first run. | Unit-tested with a fake `xdg-mime`. Not run on Linux. |
-| Web | Not supported. A browser page cannot register a link scheme. | n/a |
+| Android | Verified App Link for the https address (`autoVerify`), plus the `llamatik://` scheme | `llamatik://` works on a device. The App Link needs `assetlinks.json` with the signing fingerprints. |
+| iOS | Universal Link (`applinks:www.llamatik.com`), plus the `llamatik://` scheme | Kotlin compiles. Not built or run. Needs the Associated Domains capability, the deployed file and a signed build. |
+| macOS | The web page, then `llamatik://` | The built bundle was checked. **Universal Links are not supported**: the desktop package has no Developer ID signing or provisioning profile. |
+| Windows | The web page, then `llamatik://`, which the installed app registers for the current user on first run | Unit-tested with a fake `reg`. Not run on Windows. |
+| Linux | The web page, then `llamatik://`, which the installed app registers on first run | Unit-tested with a fake `xdg-mime`. Not run on Linux. |
+| Web app | Not supported. A browser page cannot register a link scheme. | n/a |
 
-The packages made by jpackage (`.msi`, `.deb`) cannot register a URL scheme at install time. That is why the installed app does it for the current user the first time it runs, and again if it moved. A development run from Gradle registers nothing. Helper scripts for doing it by hand are in the repository under `packaging/`.
+The packages made by jpackage (`.msi`, `.deb`) cannot register a URL scheme at install time. That is why the installed app does it for the current user the first time it runs, and again if it moved. A development run from Gradle registers nothing.
+
+### The web page
+
+`https://www.llamatik.com/open_from_hf` is a static page in 12 languages. It reads `model` and `file` in the browser, applies the same rules as the app, and shows the repository and file as plain text. **Open in Llamatik** is a normal link to the `llamatik://` address: the page never opens it by itself and never redirects. It also links back to the model on Hugging Face and to the downloads, keeping `model` and `file`. It has no analytics or third-party scripts and sends nothing anywhere.
+
+### Domain verification
+
+The system opens the app for the https address only after it has checked a file on the website:
+
+- Android reads `https://www.llamatik.com/.well-known/assetlinks.json`, which must list the package `com.llamatik.app.android` and the SHA-256 fingerprint of every certificate that signs an installed build (Play App Signing key, upload key, and a debug key for testing). The fingerprints are not in the repository, so the file is empty until they are added.
+- iOS reads `https://www.llamatik.com/.well-known/apple-app-site-association`, which lists the Team ID and bundle id and only the path `/open_from_hf`. The app needs the Associated Domains capability.
+
+Both files must be served without a redirect or a login. Check them on the live site with `adb shell pm get-app-links com.llamatik.app.android` (Android 12 and later) and `curl -s https://app-site-association.cdn-apple.com/a/v1/www.llamatik.com` (Apple). Opening the link with `adb shell am start` proves nothing about verification.
 
 ### One running copy on desktop
 
@@ -82,6 +98,7 @@ On Windows and Linux a link starts a new process. If Llamatik is already running
 Any public GGUF repository works. This one is small (about 490 MB for the Q4_K_M file):
 
 ```text
+https://www.llamatik.com/open_from_hf?model=Qwen/Qwen2.5-0.5B-Instruct-GGUF&file=qwen2.5-0.5b-instruct-q4_k_m.gguf
 llamatik://open_from_hf?model=Qwen/Qwen2.5-0.5B-Instruct-GGUF&file=qwen2.5-0.5b-instruct-q4_k_m.gguf
 ```
 
@@ -119,11 +136,11 @@ This is the entry for Hugging Face's Local Apps list. It follows the format Hugg
 ```typescript
 llamatik: {
     prettyLabel: "Llamatik",
-    docsUrl: "https://llamatik.com",
+    docsUrl: "https://www.llamatik.com",
     mainTask: "text-generation",
     displayOnModelPage: isLlamaCppGgufModel,
     deeplink: (model, filepath) => {
-        const url = new URL("llamatik://open_from_hf");
+        const url = new URL("https://www.llamatik.com/open_from_hf");
         url.searchParams.set("model", model.id);
         if (filepath) url.searchParams.set("file", filepath);
         return url;
@@ -139,3 +156,4 @@ The Llamatik side follows this contract. The app has not been run on iOS yet, so
 - The file list is read page by page, up to 10 pages.
 - The model card's first paragraph is a best effort. A repository with no readable card just has no description.
 - `llamatik:` without `//` is rejected, because parsing is strict. Android, iOS and browsers always send `//`.
+- The https form only works on Android and iOS after domain verification. Elsewhere it opens the web page.
