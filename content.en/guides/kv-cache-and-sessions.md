@@ -144,6 +144,43 @@ The global `LlamaBridge.generateStream(...)` is stateless and does not carry KV 
 
 See [Concurrent Sessions]({{< relref "concurrent-sessions" >}}) for running multiple independent sessions in parallel.
 
+## Managing context with `discard`
+
+`LlamaSession.stream` is append-only: every call adds the new prompt and the reply to the KV cache.
+When the context fills up, the next `stream` call fails with `context full, session reset` and the cache is cleared.
+
+To free space without losing the whole conversation, evict the oldest turns with `discard(keep, count)`:
+
+```kotlin
+val session = LlamaBridge.createSession("chat") ?: error("sessions not supported")
+
+// The system prompt is tokens [0, systemTokens). Measure it right after the first turn.
+session.stream(firstPrompt, callback)          // firstPrompt starts with the system prompt
+val systemTokens = /* token count of your system prompt */ 120
+
+// Later, before the next turn:
+if (session.tokenCount > contextLength * 0.8) {
+    val drop = (session.tokenCount - systemTokens) / 2   // drop the oldest half
+    if (!session.discard(keep = systemTokens, count = drop)) {
+        session.reset()   // fall back: rebuild the prompt from the messages you want to keep
+        // ...then send the system message and kept messages as the first stream() call
+    }
+}
+session.stream(nextPrompt, callback)
+```
+
+How it works: the native layer removes the KV entries for positions `[keep, keep + count)` and shifts every later position back by `count`, then updates its token bookkeeping.
+No tokens are re-decoded, so the cost is negligible compared with a full re-prefill.
+
+Things to keep in mind:
+
+- **Cut on message boundaries.** Positions are token counts, not message counts. If the cut lands in the middle of a turn, the model sees a truncated message. Count the tokens of each message when you build the prompt (for example with the chat template) so you can drop whole turns.
+- **Trim in chunks.** Dropping the oldest half occasionally is better than dropping one message at every turn.
+- **Check the result.** `discard` returns `false` when the range is invalid or the model's KV cache cannot be shifted. In that case use `reset()` and rebuild the prompt.
+- **Positions shift.** Shifting re-rotates the cached keys, so the model reads the remaining history as if it were contiguous. Quality is generally good, but very aggressive trimming can lose context the model still needs.
+- **`SlidingWindowMemory` does not do this.** It only trims the Kotlin-side message list. If you keep streaming into the same `LlamaSession`, the model still sees old messages through the KV cache unless you also call `discard`.
+- On WASM the result reflects the last state reported by the worker; see [`LlamaSession` on WASM]({{< relref "../api/llamasession#wasm-behaviour" >}}).
+
 ## Choosing between `generateContinueStream` and `LlamaSession`
 
 | | `generateContinueStream` | `LlamaSession` |
@@ -151,14 +188,15 @@ See [Concurrent Sessions]({{< relref "concurrent-sessions" >}}) for running mult
 | Streaming | Yes | Yes |
 | KV cache persists across app restarts | Yes (via `sessionSave`/`sessionLoad`) | No |
 | Multiple concurrent streams | No (global state) | Yes |
-| WASM support | No (session persistence unavailable) | No |
+| WASM support | Yes (no persistence) | Yes (serialized) |
 
 ## Important limitations
 
 - Session persistence (`sessionSave`/`sessionLoad`) is currently unavailable on WASM.
 - Session files must be used with the same model that created them.
 - If no active session exists, both `generateContinue()` and `generateContinueStream()` fall back to fresh generation.
-- `LlamaSession` is not supported on WASM — use `LlamaBridge.generateStream(...)` or `LlamaBridge.generateContinueStream(...)` there instead.
+- `LlamaSession.discard` returns `false` on models whose KV cache cannot be shifted; fall back to `reset()`.
+- On WASM, `LlamaSession` sessions are queued on a single worker and `stream` does not block. See [`LlamaSession` on WASM]({{< relref "../api/llamasession#wasm-behaviour" >}}).
 
 ## When this feature is worth using
 

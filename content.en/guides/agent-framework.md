@@ -61,6 +61,10 @@ When the model calls a tool, the user message stays in the prompt for every foll
 | `SummaryMemory(triggerSize, compressCount) { ... }` | Compresses old messages via a summarizer when the window fills |
 | `NoMemory` | Stateless — each turn is independent |
 
+{{< hint info >}}
+`SlidingWindowMemory` trims the Kotlin-side message list only. It does not change the native KV cache of a `LlamaSession`. To free KV cache space in a long-lived session, use [`LlamaSession.discard`]({{< relref "kv-cache-and-sessions#managing-context-with-discard" >}}).
+{{< /hint >}}
+
 ```kotlin
 val agent = Agent {
     memory(SlidingWindowMemory(windowSize = 20))

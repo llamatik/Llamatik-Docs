@@ -99,9 +99,9 @@ Do not call `close()` while `stream()` is still running on the session.
 | Concurrent streams | No | Yes |
 | Shared KV cache | Yes | No (each session is isolated) |
 | Cancel one without stopping others | No | Yes |
-| WASM support | Yes | Not currently |
+| WASM support | Yes | Yes (serialized, not truly concurrent) |
 
 ## Platform notes
 
 - Sessions are fully supported on Android, iOS, and JVM.
-- On WASM, `createSession()` returns `null` — use the global bridge streaming API instead.
+- On WASM, sessions have isolated KV caches but share one worker thread, so requests are queued and never run at the same instant. `stream` does not block. See [`LlamaSession` on WASM]({{< relref "../api/llamasession#wasm-behaviour" >}}).
