@@ -50,6 +50,47 @@ The extra flags are forwarded to these targets:
 
 The `mergeLlamaStatic*` step that produces the iOS fat static library merges a hardcoded list of ggml archives. If a GPU backend produces additional archives (for example a Vulkan MoltenVK layer), they will **not** be included in the merged binary. A build warning is emitted when extra flags are passed to an iOS target as a reminder. Desktop and Android GPU builds are not affected.
 
+## Excluding Whisper and Stable Diffusion
+
+`whisper.cpp` (speech-to-text) and `stable-diffusion.cpp` (image and video generation) are the two largest native dependencies. If you only need text generation, embeddings or vision, you can build Llamatik without either of them to get a smaller binary.
+
+Both are **included by default**. Turn them off with these Gradle properties:
+
+| Gradle property | Environment variable | Default | Excludes |
+|---|---|---|---|
+| `llamatik.whisper` | `LLAMATIK_WHISPER` | `true` | whisper.cpp ([`WhisperBridge`]({{< ref "api/whisperbridge" >}})) |
+| `llamatik.stableDiffusion` | `LLAMATIK_STABLE_DIFFUSION` | `true` | stable-diffusion.cpp ([`StableDiffusionBridge`]({{< ref "api/stablediffusionbridge" >}}), video generation and the video upscaler) |
+
+```bash
+# Without Whisper
+./gradlew :core:assembleRelease -Pllamatik.whisper=false
+
+# Without Stable Diffusion
+./gradlew :core:assembleRelease -Pllamatik.stableDiffusion=false
+
+# Without either (LLM, embeddings and vision only)
+./gradlew :core:assembleRelease -Pllamatik.whisper=false -Pllamatik.stableDiffusion=false
+
+# Using environment variables
+LLAMATIK_WHISPER=false LLAMATIK_STABLE_DIFFUSION=false ./gradlew :core:jvmJar
+```
+
+The switches are forwarded to every native build as the CMake options `LLAMATIK_WHISPER` and `LLAMATIK_STABLE_DIFFUSION`, so they work for Android, desktop JNI, the iOS/macOS wrapper and WASM. The WASM build already skipped either library when its source folder was missing; the flags now let you skip it explicitly. Any value other than `false` keeps the library enabled.
+
+### What happens when a component is excluded
+
+The Kotlin API is unchanged, so your code still compiles. Calling an excluded feature fails at runtime:
+
+| Platform | Behaviour |
+|---|---|
+| Android, Desktop (JVM) | The native library loads normally. Calling a Whisper or Stable Diffusion function throws `UnsatisfiedLinkError`, because those JNI symbols are not present. |
+| iOS | A small stub is compiled in place of the library. `initModel` returns `false` and generation or transcription returns an empty result. |
+| WASM | The corresponding exports are not built. |
+
+Guard calls to these features (for example behind a `try/catch` or your own feature flag) if the same code runs against both full and reduced builds.
+
+> **Note:** After changing these flags, run a clean build (`./gradlew :core:clean`) so no previously built Whisper or Stable Diffusion archives are picked up, particularly for iOS where the merge step reuses libraries already present in the build folder.
+
 ## Enabling GPU layers at runtime
 
 Once you have built with a GPU backend enabled, set `gpuLayers` in `GenerateParams` to offload computation:
