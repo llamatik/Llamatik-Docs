@@ -113,10 +113,11 @@ On WASM every session lives in the shared llama worker (a single thread). Each s
 
 - **Not concurrent.** Requests from different sessions are queued and run one at a time, in order.
 - **`stream` does not block.** It returns immediately and delivers results through the callback, like `LlamaBridge.generateStream` on the web.
-- **No chat template.** Pass an already formatted prompt, as with the other WASM generation calls.
-- **`cancel()` is a no-op.** A generation in the worker cannot be interrupted midway.
+- **No chat template.** Pass an already formatted prompt.
+- **Sampling follows `updateGenerateParams`.** `temperature`, `maxTokens`, `topP`, `topK` and `repeatPenalty` apply. Each session uses the context size and batch size the model was loaded with.
+- **`cancel()` ends the running reply.** The worker generates one step at a time, so a stop request is handled between tokens. It stops whichever session is streaming, because only one runs at a time. What was generated so far stays in the cache.
 - **`tokenCount` and `discard` use the last state reported by the worker.** `discard` returns `true` when the range is valid for that state and the model can shift its cache; the worker applies it in order after any pending `stream`, and corrects `tokenCount` if it rejects the request.
-- **Memory.** Each session allocates its own context (4096 tokens), and the WASM heap is limited to 2 GB. Close sessions you no longer need.
+- **Memory.** Each session allocates its own context (the `contextLength` the model was loaded with, 4096 by default), and the WASM heap is limited to 2 GB. Close sessions you no longer need.
 - `createSession()` is asynchronous inside the worker, so a failure (for example out of memory) is reported by the first `stream` call.
 
 ## `cancel()`

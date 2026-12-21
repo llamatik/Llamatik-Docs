@@ -25,7 +25,20 @@ Current support in the library code:
 - **Android**: supported
 - **iOS**: supported
 - **JVM / Desktop**: supported
-- **WASM**: text generation is supported, but embeddings and KV session persistence are currently not available, and synchronous `generateContinue()` is not supported in worker-only mode
+- **WASM**: streaming text generation, KV session persistence and `LlamaSession` are supported, with differences (see [WASM behaviour](#wasm-behaviour)). Embeddings are not available and the blocking calls are not supported in worker-only mode
+
+## WASM behaviour
+
+The browser build runs the model in a Web Worker, so everything is asynchronous. It follows the same rules as the other platforms wherever that is possible:
+
+- **Streaming only.** `generateStream`, `generateContinueStream` and the `...WithContext` / `...Json...` streaming calls work. The blocking calls (`generate`, `generateContinue`, `generateWithContext`, `generateJson`) return a message saying to use streaming, because a browser page cannot block on the worker.
+- **Same continuation semantics.** `generateContinueStream` takes the full prompt, keeps the prefix it shares with the KV cache and decodes only what changed, exactly like native. Pass the whole conversation every turn.
+- **Sampling.** `temperature`, `maxTokens`, `topP`, `topK` and `repeatPenalty` apply to every request. `contextLength` and `batchSize` apply when the model is loaded; changing them reloads the model on the next request. `numThreads`, `useMmap`, `flashAttention` and `gpuLayers` have no effect in the browser.
+- **Stop.** `nativeCancelGenerate()` ends the reply being generated. What was produced so far stays in the KV cache.
+- **Chat template.** The `...WithContext` calls render the prompt with the model's own template, like native. `getModelChatTemplate`, `getModelFinetuneType` and `applyChatTemplate` still return `null`, because they are synchronous; format prompts yourself with a prompt template, or use the `...WithContext` calls.
+- **JSON.** `generateJsonStream` and `generateJsonStreamWithContext` always return valid JSON. The schema is **not enforced**: it is added to the prompt as text, so the model is asked to follow it, but a reply can still be valid JSON that does not match. Validate the result.
+- **Session persistence.** `sessionSave(path)` and `sessionLoad(path)` work; see [KV cache and sessions]({{< relref "../guides/kv-cache-and-sessions#web-wasm" >}}).
+- **Not available.** Embeddings, Multi-Token Prediction, Stable Diffusion, Whisper and the video upscaler.
 
 ## Model path helper
 
@@ -284,7 +297,7 @@ This is useful when you want to start a new conversation without paying the full
 
 Important notes:
 - Session files are tied to the same model and runtime assumptions.
-- On WASM, session persistence is currently not implemented.
+- On WASM, `path` is a key in the browser's IndexedDB, not a file, and the call only queues the work in the worker. See [KV cache and sessions]({{< relref "../guides/kv-cache-and-sessions#web-wasm" >}}).
 - If no active session exists yet, both `generateContinue()` and `generateContinueStream()` fall back to fresh generation.
 
 ## Model introspection
@@ -372,6 +385,7 @@ fun shutdown()
 ### `nativeCancelGenerate()`
 Requests cancellation of the current generation.
 Useful when the user taps Stop or leaves the screen.
+On WASM it ends the reply at the next token, and what was generated stays in the KV cache.
 
 ### `updateGenerateParams(...)`
 Updates the runtime generation parameters used by the native backend.

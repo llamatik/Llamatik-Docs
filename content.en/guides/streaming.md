@@ -134,4 +134,4 @@ See [KV cache and sessions]({{< relref "kv-cache-and-sessions" >}}) for a full c
 - Use `LlamaSession` when you need concurrent independent streams.
 - Use `LlamaBridge.generateStream(...)` only for independent one-shot requests.
 - Do not start multiple heavy streams on the same small device unless you have tested the behavior carefully.
-- On WASM, prefer streaming APIs when running in worker-only mode.
+- On WASM, use the streaming APIs: the blocking calls are not supported in worker-only mode. `nativeCancelGenerate()` and `LlamaSession.cancel()` stop the reply at the next token.

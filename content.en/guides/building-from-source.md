@@ -46,6 +46,15 @@ The extra flags are forwarded to these targets:
 | Android (`externalNativeBuild`) | Yes |
 | WASM / Emscripten | **No** — GPU backends do not apply to WebAssembly |
 
+## The WASM engine
+
+The browser engine (`llamatik_wasm.mjs` and `llamatik_wasm.wasm`) is built from `core/cmake/llamatik-wasm` with Emscripten and is **not stored in the repository**. It is a build output and is git-ignored.
+
+- `./gradlew :core:copyLlamatikWasmToResources` builds it and copies it into the `core` resources.
+- Building the web app (`:composeApp:wasmJsBrowserDistribution`, or any task that processes the `wasmJs` resources) builds it if needed and copies it into `composeApp`, together with `llamatik_worker.mjs`.
+- `llamatik_worker.mjs` is source and lives in `core`. The app copies it on every build, so the worker always matches the engine; do not edit the copy in `composeApp`.
+- You need an Emscripten SDK on the path (or configured for Gradle). The engine, the worker and the Kotlin bridge are a matched set: a worker newer than the engine falls back to the old blocking exports, and an older worker cannot use a new engine's features.
+
 ## iOS limitation
 
 The `mergeLlamaStatic*` step that produces the iOS fat static library merges a hardcoded list of ggml archives. If a GPU backend produces additional archives (for example a Vulkan MoltenVK layer), they will **not** be included in the merged binary. A build warning is emitted when extra flags are passed to an iOS target as a reminder. Desktop and Android GPU builds are not affected.

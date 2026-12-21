@@ -61,6 +61,10 @@ LlamaBridge.generateJsonStream(
 )
 ```
 
+## Web (WASM)
+
+Only the streaming JSON calls exist in the browser (`generateJsonStream`, `generateJsonStreamWithContext`). They constrain the reply to **valid JSON** with a built-in grammar, but they do **not** enforce your schema, because the schema converter is not part of the WASM build. The schema is added to the prompt as text, so the model is asked to match it. Validate the result before you rely on its shape.
+
 ## Why this matters
 
 Schema-constrained output reduces brittle post-processing and makes it easier to parse results with Kotlin serialization libraries.

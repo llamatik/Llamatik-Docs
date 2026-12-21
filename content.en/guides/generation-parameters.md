@@ -82,7 +82,7 @@ Offloading more layers increases throughput significantly on devices with a capa
 Start with `-1` to offload everything, then reduce if you hit memory limits.
 
 This parameter requires a model reload to take effect.
-On WASM, `gpuLayers` is silently ignored — there is no GPU offload path in the WebAssembly target.
+On WASM, `gpuLayers` is silently ignored — there is no GPU offload path in the WebAssembly target. `numThreads`, `useMmap` and `flashAttention` are ignored there too; `temperature`, `maxTokens`, `topP`, `topK` and `repeatPenalty` apply to every request, and `contextLength` and `batchSize` apply when the model is (re)loaded.
 
 > **Note:** Vulkan and CUDA are not enabled in the pre-built Maven Central artifacts. To use them you must build Llamatik from source with the appropriate CMake flag. See [Building from source]({{< ref "guides/building-from-source" >}}) for instructions.
 

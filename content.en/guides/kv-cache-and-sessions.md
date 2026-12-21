@@ -183,6 +183,26 @@ Things to keep in mind:
 - **`SlidingWindowMemory` does not do this.** It only trims the Kotlin-side message list. If you keep streaming into the same `LlamaSession`, the model still sees old messages through the KV cache unless you also call `discard`. With `Assistant` or an `Agent` that uses `reuseKvCache()`, the session evicts old turns itself, so prefer `ConversationMemory` there.
 - On WASM the result reflects the last state reported by the worker; see [`LlamaSession` on WASM]({{< relref "../api/llamasession#wasm-behaviour" >}}).
 
+## One saved cache per chat
+
+A chat app can give every conversation its own saved state, so reopening a chat continues where it stopped instead of re-reading the whole history. The Llamatik app does this:
+
+- After a reply completes, it calls `sessionSave` with a file named after the chat. Save **after** the stream has finished, not from a callback that can fire while the model is still decoding.
+- When a chat is opened, it calls `sessionLoad` for that chat and then sends the next turn with `generateContinueStream`.
+- Next to each state it stores a fingerprint of what produced it: the model, the context length and the flash attention setting. A state only loads into the same configuration, so if the fingerprint differs (or `sessionLoad` returns `false`) the file is deleted and the chat falls back to a fresh prefill.
+- Editing or removing earlier messages needs no special handling. `generateContinueStream` keeps only the prefix that matches the new prompt and decodes the rest, so a changed history costs speed, never correctness.
+- Delete a chat's state with the chat. The file holds the conversation in model form, so treat it like the chat itself. Do not save temporary or private chats.
+
+The app has a **Remember chats** switch in Settings. Turning it off stops saving and deletes everything saved; **Clear saved chat memory** deletes the saved states and keeps the chats.
+
+## Web (WASM)
+
+`sessionSave` and `sessionLoad` work in the browser, with three differences:
+
+- `path` is a key, not a file. The state is stored in IndexedDB under it.
+- The worker does the work, so both calls only **queue** the request and return `true` when a model is ready. Requests run in order, so a `generateContinueStream` issued right after `sessionLoad` runs on the restored state. If the load fails in the worker, the context is left empty and the next turn re-reads the history.
+- The engine must be built from this version of Llamatik. An older `llamatik_wasm` build does not export the state functions and the calls fail in the worker.
+
 ## Choosing between `generateContinueStream` and `LlamaSession`
 
 | | `generateContinueStream` | `LlamaSession` |
@@ -190,11 +210,11 @@ Things to keep in mind:
 | Streaming | Yes | Yes |
 | KV cache persists across app restarts | Yes (via `sessionSave`/`sessionLoad`) | No |
 | Multiple concurrent streams | No (global state) | Yes |
-| WASM support | Yes (no persistence) | Yes (serialized) |
+| WASM support | Yes (persisted in IndexedDB) | Yes (serialized) |
 
 ## Important limitations
 
-- Session persistence (`sessionSave`/`sessionLoad`) is currently unavailable on WASM.
+- On WASM, `sessionSave`/`sessionLoad` take a key instead of a file path and report "queued", not "done". See [Web (WASM)](#web-wasm).
 - Session files must be used with the same model that created them.
 - If no active session exists, both `generateContinue()` and `generateContinueStream()` fall back to fresh generation.
 - `LlamaSession.discard` returns `false` on models whose KV cache cannot be shifted; fall back to `reset()`.
