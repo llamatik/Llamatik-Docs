@@ -62,7 +62,20 @@ When the model calls a tool, the user message stays in the prompt for every foll
 | `NoMemory` | Stateless — each turn is independent |
 
 {{< hint info >}}
-`SlidingWindowMemory` trims the Kotlin-side message list only. It does not change the native KV cache of a `LlamaSession`. To free KV cache space in a long-lived session, use [`LlamaSession.discard`]({{< relref "kv-cache-and-sessions#managing-context-with-discard" >}}).
+`SlidingWindowMemory` trims the Kotlin-side message list only. It does not change the native KV cache of a `LlamaSession`.
+
+To keep the KV cache between rounds and turns, so that only new messages are decoded and the oldest turns are evicted when the context fills up, enable it on the agent:
+
+```kotlin
+val agent = Agent {
+    contextLength(4096)
+    reuseKvCache()      // off by default: each agent then holds its own context in memory
+}
+// ...
+agent.close()           // release the session when you are done
+```
+
+Use `ConversationMemory` with it. A memory that rewrites the history (`SlidingWindowMemory`, `SummaryMemory`) forces the cache to be rebuilt each time it changes. See [Keeping a chat inside the context window]({{< relref "context-window" >}}).
 {{< /hint >}}
 
 ```kotlin

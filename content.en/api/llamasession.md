@@ -105,7 +105,7 @@ if (!session.discard(keep = systemTokens, count = dropCount)) {
 }
 ```
 
-See [Managing context with `discard`]({{< relref "../guides/kv-cache-and-sessions#managing-context-with-discard" >}}) for a full walkthrough.
+See [Managing context with `discard`]({{< relref "../guides/kv-cache-and-sessions#managing-context-with-discard" >}}) for a full walkthrough. To avoid counting tokens yourself, wrap the session in `SessionContextWindow` or `ManagedChatSession`; see [Keeping a chat inside the context window]({{< relref "../guides/context-window" >}}).
 
 ## WASM behaviour
 

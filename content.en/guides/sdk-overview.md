@@ -31,7 +31,9 @@ implementation("com.llamatik:sdk:<version>")
 | `ChatMessage` | A single message with role and content |
 | `PromptTemplate` | Template variant: `Plain`, `Gemma3`, `Llama3Instruct`, `QwenChat` |
 | `PromptRenderer` | Renders system + context + messages into a model-ready prompt string |
-| `ChatRunner` | Orchestrates a streaming chat turn using the active `LlamaSession` |
+| `ChatRunner` | Orchestrates a streaming chat turn; pass `managed = ManagedChatSession(...)` to reuse the KV cache across turns |
+| `ManagedChatSession` | A chat on one `LlamaSession` that sends only new text and evicts old turns when the context fills up |
+| `SessionContextWindow` | Evicts old turns from a `LlamaSession` you drive yourself |
 | `ChatHistoryRepository` | Persists and retrieves conversation history |
 
 ```kotlin
@@ -135,6 +137,10 @@ factory { (scope: String, systemPrompt: String?) -> Assistant(scope, systemPromp
 val assistant = get<Assistant> { parametersOf("chat", null) }
 assistant.streamChat(message).collect { chunk -> render(chunk) }
 ```
+
+### KV cache reuse
+
+`Assistant` keeps one `LlamaSession` for the conversation, so each turn decodes only the new messages, and the oldest turns are evicted when the context fills up. It is on by default; set `assistant.reuseKvCache = false` to read the whole history on every turn. See [Keeping a chat inside the context window]({{< relref "context-window" >}}).
 
 ### Vision model capabilities
 

@@ -149,6 +149,8 @@ See [Concurrent Sessions]({{< relref "concurrent-sessions" >}}) for running mult
 `LlamaSession.stream` is append-only: every call adds the new prompt and the reply to the KV cache.
 When the context fills up, the next `stream` call fails with `context full, session reset` and the cache is cleared.
 
+`discard` takes token positions, so you need to know how many tokens each turn took. The SDK does the bookkeeping for you: see [Keeping a chat inside the context window]({{< relref "context-window" >}}) for `SessionContextWindow` and `ManagedChatSession`, which measure each turn, evict whole old turns and fall back to a rebuild when the model cannot shift its cache. The rest of this section shows the raw call.
+
 To free space without losing the whole conversation, evict the oldest turns with `discard(keep, count)`:
 
 ```kotlin
@@ -178,7 +180,7 @@ Things to keep in mind:
 - **Trim in chunks.** Dropping the oldest half occasionally is better than dropping one message at every turn.
 - **Check the result.** `discard` returns `false` when the range is invalid or the model's KV cache cannot be shifted. In that case use `reset()` and rebuild the prompt.
 - **Positions shift.** Shifting re-rotates the cached keys, so the model reads the remaining history as if it were contiguous. Quality is generally good, but very aggressive trimming can lose context the model still needs.
-- **`SlidingWindowMemory` does not do this.** It only trims the Kotlin-side message list. If you keep streaming into the same `LlamaSession`, the model still sees old messages through the KV cache unless you also call `discard`.
+- **`SlidingWindowMemory` does not do this.** It only trims the Kotlin-side message list. If you keep streaming into the same `LlamaSession`, the model still sees old messages through the KV cache unless you also call `discard`. With `Assistant` or an `Agent` that uses `reuseKvCache()`, the session evicts old turns itself, so prefer `ConversationMemory` there.
 - On WASM the result reflects the last state reported by the worker; see [`LlamaSession` on WASM]({{< relref "../api/llamasession#wasm-behaviour" >}}).
 
 ## Choosing between `generateContinueStream` and `LlamaSession`
