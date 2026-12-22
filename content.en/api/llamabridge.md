@@ -39,7 +39,8 @@ The browser build runs the model in a Web Worker, so everything is asynchronous.
 - **Chat template.** The `...WithContext` calls render the prompt with the model's own template, like native. `getModelChatTemplate`, `getModelFinetuneType` and `applyChatTemplate` still return `null`, because they are synchronous; format prompts yourself with a prompt template, or use the `...WithContext` calls.
 - **JSON.** `generateJsonStream` and `generateJsonStreamWithContext` always return valid JSON. The schema is **not enforced**: it is added to the prompt as text, so the model is asked to follow it, but a reply can still be valid JSON that does not match. Validate the result.
 - **Session persistence.** `sessionSave(path)` and `sessionLoad(path)` work; see [KV cache and sessions]({{< relref "../guides/kv-cache-and-sessions#web-wasm" >}}).
-- **Not available.** Embeddings, Multi-Token Prediction, LoRA adapters, Stable Diffusion, Whisper and the video upscaler.
+- **LoRA adapters.** Supported, but queued in the worker: `loadLoraAdapter` returns a handle at once, a failed load only shows later, and the path is an IndexedDB key (download the adapter first). See [LoRA adapters]({{< relref "../guides/lora-adapters#wasm-web" >}}).
+- **Not available.** Embeddings, Multi-Token Prediction, Stable Diffusion, Whisper and the video upscaler.
 
 ## Model path helper
 

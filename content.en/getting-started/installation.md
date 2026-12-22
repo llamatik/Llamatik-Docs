@@ -68,7 +68,7 @@ kotlin {
 ### WASM
 
 - Streaming text generation, KV session persistence and `LlamaSession` are available through the WASM implementation, which runs the model in a Web Worker.
-- Embeddings, Multi-Token Prediction, LoRA adapters, Stable Diffusion and Whisper are currently not available.
+- Embeddings, Multi-Token Prediction, Stable Diffusion and Whisper are currently not available.
 - Use the streaming APIs: the blocking calls are not supported in worker-only mode. See [WASM behaviour]({{< relref "../api/llamabridge#wasm-behaviour" >}}).
 - The WASM engine (`llamatik_wasm.mjs` and `.wasm`) is built from source and is not stored in the repository. See [Building from source]({{< relref "../guides/building-from-source" >}}).
 

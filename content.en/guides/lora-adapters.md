@@ -18,7 +18,7 @@ There are two ways to ship a fine-tune. Pick one.
 | Several variants of one base | Ship the base once, swap adapters at runtime | One full download per variant |
 | Switch at runtime | Yes | No, reload the model |
 | Simplicity | Needs a matching base model | Works with `initGenerateModel` alone |
-| Platforms | Android, iOS, Desktop | All, including WASM |
+| Platforms | Android, iOS, Desktop, WASM | All |
 
 ## 1. Fine-tune with Unsloth
 
@@ -94,7 +94,24 @@ LlamaBridge.clearLoraAdapters()               // or drop all at once
 | Android | Yes |
 | iOS | Yes |
 | JVM / Desktop | Yes |
-| WASM | No. `loadLoraAdapter()` always returns `-1`. Use a merged GGUF. |
+| WASM | Yes, with differences (see below) |
+
+## In the Llamatik app
+
+Open **Models**, then **LoRA adapters**. Add an adapter with the **+** button (download from a URL) or the folder button (pick a `.gguf` file; not available on web), then tap it to switch it on for the loaded text model. You can switch several on at once, and tap again to switch one off.
+
+- Load a text model first. An adapter needs one to apply to.
+- Adapters you switch on are remembered and applied again every time the text model loads.
+- If an adapter does not load, it was most likely made for a different base model.
+
+## WASM (web)
+
+On the web the work runs in a worker, so:
+
+- `loadLoraAdapter()` returns a handle at once, and a failed load only shows up later: the handle stops working, so `setLoraAdapterScale()` and `unloadLoraAdapter()` return `false` for it.
+- The path is an IndexedDB key, not a file path. Download the adapter first, like a model.
+- The `llamatik_wasm` engine must be built with the LoRA exports. Rebuild it if the worker says the build does not support LoRA adapters.
+- Changes are refused while a reply is being generated.
 
 ## Suggested pipeline
 
