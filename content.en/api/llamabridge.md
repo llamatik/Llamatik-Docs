@@ -15,6 +15,7 @@ It exposes a compact API for:
 - model introspection (finetune type, chat template)
 - concurrent independent sessions via `LlamaSession`
 - Multi-Token Prediction (MTP) for faster speculative generation
+- LoRA adapters: load, stack, rescale and hot-swap fine-tuned adapters on one base model
 
 Under the hood, the actual implementation is platform-specific, but the public API stays the same.
 
@@ -38,7 +39,7 @@ The browser build runs the model in a Web Worker, so everything is asynchronous.
 - **Chat template.** The `...WithContext` calls render the prompt with the model's own template, like native. `getModelChatTemplate`, `getModelFinetuneType` and `applyChatTemplate` still return `null`, because they are synchronous; format prompts yourself with a prompt template, or use the `...WithContext` calls.
 - **JSON.** `generateJsonStream` and `generateJsonStreamWithContext` always return valid JSON. The schema is **not enforced**: it is added to the prompt as text, so the model is asked to follow it, but a reply can still be valid JSON that does not match. Validate the result.
 - **Session persistence.** `sessionSave(path)` and `sessionLoad(path)` work; see [KV cache and sessions]({{< relref "../guides/kv-cache-and-sessions#web-wasm" >}}).
-- **Not available.** Embeddings, Multi-Token Prediction, Stable Diffusion, Whisper and the video upscaler.
+- **Not available.** Embeddings, Multi-Token Prediction, LoRA adapters, Stable Diffusion, Whisper and the video upscaler.
 
 ## Model path helper
 
@@ -460,3 +461,42 @@ LlamaBridge.shutdownMtp()
 ```
 
 `shutdown()` also releases MTP resources automatically.
+
+## LoRA adapters
+
+```kotlin
+fun loadLoraAdapter(path: String, scale: Float = 1.0f): Int
+fun setLoraAdapterScale(handle: Int, scale: Float): Boolean
+fun unloadLoraAdapter(handle: Int): Boolean
+fun clearLoraAdapters()
+```
+
+Apply a fine-tuned LoRA adapter (GGUF) on top of the loaded generation model.
+Must be called after `initGenerateModel()`. See [LoRA adapters]({{< relref "/guides/lora-adapters" >}}) for the full workflow, including exporting from Unsloth.
+
+### `loadLoraAdapter(path, scale)`
+Loads the adapter and activates it on the global context and on every [`LlamaSession`]({{< relref "/api/llamasession" >}}), including sessions created later.
+
+Returns a handle (`>= 1`) for the other calls, or `-1` if no model is loaded, the file is missing or invalid, or the adapter was trained for a different base model.
+
+```kotlin
+val handle = LlamaBridge.loadLoraAdapter("/path/to/my-adapter.gguf", scale = 1.0f)
+if (handle < 0) { /* adapter not applied; generation continues with the base model */ }
+```
+
+- **`scale`**: strength of the adapter. `1.0` is as trained, lower values blend towards the base model, `0.0` loads it disabled. Several adapters can be loaded at once, each with its own scale.
+
+### `setLoraAdapterScale(handle, scale)`
+Changes the strength of a loaded adapter. `0f` disables it without unloading, so it can be switched back on cheaply.
+Returns `false` if `handle` is unknown.
+
+### `unloadLoraAdapter(handle)`
+Detaches and frees one adapter. Returns `false` if `handle` is unknown.
+
+### `clearLoraAdapters()`
+Detaches and frees every adapter, returning to the plain base model.
+
+{{< hint info >}}
+Loading, rescaling or unloading an adapter clears cached KV state (global context and all sessions), and waits for running generations to stop first.
+Adapters are dropped when a new model is loaded or on `shutdown()`.
+{{< /hint >}}

@@ -37,4 +37,5 @@ Practical guides for the most important Llamatik workflows.
 - Whisper speech-to-text
 - Multimodal vision (VLM)
 - Multi-Token Prediction (MTP)
+- [LoRA adapters](lora-adapters/) — load, stack and hot-swap fine-tuned adapters, exporting from Unsloth
 - Building from source (GPU backends)
